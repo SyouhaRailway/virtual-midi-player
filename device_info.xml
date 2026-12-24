@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<devices>
+    <device
+        manufacturer="VirtualMIDI"
+        product="Virtual MIDI Player">
+        <!-- SoundFont Pro 側の「MIDI Inputs」一覧に表示される出力ポート -->
+        <output-port name="Virtual MIDI Out" />
+    </device>
+</devices>
