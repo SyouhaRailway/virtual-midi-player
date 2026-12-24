@@ -12,6 +12,139 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Arrange Android project structure
+        run: |
+          mkdir -p app/src/main/java/com/example/virtualmidiplayer/midi
+          mkdir -p app/src/main/java/com/example/virtualmidiplayer/ui/theme
+          mkdir -p app/src/main/res/xml
+          mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/res/drawable
+
+          [ -f AndroidManifest.xml ] && mv AndroidManifest.xml app/src/main/
+          [ -f MainActivity.kt ] && mv MainActivity.kt app/src/main/java/com/example/virtualmidiplayer/
+          [ -f MidiModels.kt ] && mv MidiModels.kt app/src/main/java/com/example/virtualmidiplayer/midi/
+          [ -f MidiParser.kt ] && mv MidiParser.kt app/src/main/java/com/example/virtualmidiplayer/midi/
+          [ -f MidiPlaybackController.kt ] && mv MidiPlaybackController.kt app/src/main/java/com/example/virtualmidiplayer/midi/
+          [ -f MidiPlaybackService.kt ] && mv MidiPlaybackService.kt app/src/main/java/com/example/virtualmidiplayer/midi/
+          [ -f VirtualMidiBus.kt ] && mv VirtualMidiBus.kt app/src/main/java/com/example/virtualmidiplayer/midi/
+          [ -f VirtualMidiService.kt ] && mv VirtualMidiService.kt app/src/main/java/com/example/virtualmidiplayer/midi/
+          [ -f MidiPlayerScreen.kt ] && mv MidiPlayerScreen.kt app/src/main/java/com/example/virtualmidiplayer/ui/
+          [ -f Theme.kt ] && mv Theme.kt app/src/main/java/com/example/virtualmidiplayer/ui/theme/
+          [ -f device_info.xml ] && mv device_info.xml app/src/main/res/xml/
+          [ -f ic_launcher_foreground.xml ] && mv ic_launcher_foreground.xml app/src/main/res/drawable/
+          [ -f strings.xml ] && mv strings.xml app/src/main/res/values/
+          [ -f themes.xml ] && mv themes.xml app/src/main/res/values/
+          [ -f proguard-rules.pro ] && mv proguard-rules.pro app/
+
+          if [ ! -f app/src/main/res/values/strings.xml ]; then
+            cat << 'EOF' > app/src/main/res/values/strings.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">Virtual MIDI Player</string>
+              <string name="notification_channel_name">MIDI 再生コントロール</string>
+              <string name="notification_channel_desc">バックグラウンドで仮想MIDI信号を送信中に表示されます</string>
+          </resources>
+          EOF
+          fi
+
+          if [ ! -f app/src/main/res/values/themes.xml ]; then
+            cat << 'EOF' > app/src/main/res/values/themes.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="Theme.VirtualMidiPlayer" parent="android:Theme.Material.NoActionBar">
+                  <item name="android:windowBackground">#090B10</item>
+                  <item name="android:statusBarColor">#090B10</item>
+                  <item name="android:navigationBarColor">#090B10</item>
+              </style>
+          </resources>
+          EOF
+          fi
+
+          if [ ! -f app/proguard-rules.pro ]; then
+            echo "-keep class com.example.virtualmidiplayer.midi.VirtualMidiService { *; }" > app/proguard-rules.pro
+          fi
+
+          cat << 'EOF' > build.gradle.kts
+          plugins {
+              alias(libs.plugins.android.application) apply false
+              alias(libs.plugins.kotlin.android) apply false
+              alias(libs.plugins.kotlin.compose) apply false
+          }
+          EOF
+
+          cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              alias(libs.plugins.android.application)
+              alias(libs.plugins.kotlin.android)
+              alias(libs.plugins.kotlin.compose)
+          }
+
+          android {
+              namespace = "com.example.virtualmidiplayer"
+              compileSdk = 35
+
+              defaultConfig {
+                  applicationId = "com.example.virtualmidiplayer"
+                  minSdk = 24
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "1.0.0"
+
+                  vectorDrawables {
+                      useSupportLibrary = true
+                  }
+              }
+
+              buildTypes {
+                  release {
+                      isMinifyEnabled = false
+                      proguardFiles(
+                          getDefaultProguardFile("proguard-android-optimize.txt"),
+                          "proguard-rules.pro"
+                      )
+                  }
+                  debug {
+                      isDebuggable = true
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+
+              buildFeatures {
+                  compose = true
+              }
+
+              packaging {
+                  resources {
+                      excludes += "/META-INF/{AL2.0,LGPL2.1}"
+                  }
+              }
+          }
+
+          dependencies {
+              implementation(libs.androidx.core.ktx)
+              implementation(libs.androidx.lifecycle.runtime.ktx)
+              implementation(libs.androidx.lifecycle.runtime.compose)
+              implementation(libs.androidx.activity.compose)
+              implementation(platform(libs.androidx.compose.bom))
+              implementation(libs.androidx.ui)
+              implementation(libs.androidx.ui.graphics)
+              implementation(libs.androidx.ui.tooling.preview)
+              implementation(libs.androidx.material3)
+              implementation(libs.androidx.material.icons.extended)
+              implementation(libs.kotlinx.coroutines.android)
+
+              debugImplementation(libs.androidx.ui.tooling)
+          }
+          EOF
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
